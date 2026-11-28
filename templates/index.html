@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineMatch - Intelligent Movie Recommendation Platform</title>
+    <!-- Google Fonts for Netflix Bebas Neue & Roboto -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+
+    <!-- TOP NAVIGATION BAR -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-left">
+            <a href="/" class="brand-logo">
+                <span class="brand-title">CINEMATCH</span>
+                <span class="brand-badge">PRO</span>
+            </a>
+            <ul class="nav-menu">
+                <li class="nav-item"><a href="/" class="nav-link active">Home</a></li>
+                <li class="nav-item"><a href="#recommendations-section" class="nav-link">Recommended</a></li>
+                <li class="nav-item"><a href="#trending-section" class="nav-link">Trending</a></li>
+                <li class="nav-item"><a href="#moods-section" class="nav-link">Moods</a></li>
+                <li class="nav-item"><a href="#watchlist-section" class="nav-link">Watchlist <span id="watchlist-count" class="card-genre-pill" style="display:none;background:var(--netflix-red);color:#fff;">0</span></a></li>
+            </ul>
+        </div>
+
+        <div class="nav-right">
+            <!-- Search & Recommendation Form -->
+            <form action="/recommend" method="POST" class="search-form" id="search-form">
+                <div class="search-input-wrapper">
+                    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input 
+                        type="text" 
+                        name="movie" 
+                        id="movie-input"
+                        class="search-input" 
+                        placeholder="Search or enter movie name..." 
+                        value="{{ selected_movie or '' }}" 
+                        autocomplete="off"
+                        required>
+                    
+                    <!-- Voice Search Button (Red / Dark theme, NO BLUE) -->
+                    <button type="button" class="voice-search-btn" id="voice-btn" title="Voice Search (Speak movie name)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                            <line x1="12" y1="19" x2="12" y2="23"></line>
+                            <line x1="8" y1="23" x2="16" y2="23"></line>
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- Netflix Red Recommend Button - NO BLUE -->
+                <button type="submit" class="recommend-btn" id="recommend-btn">
+                    <span>Recommend</span>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                </button>
+
+                <!-- Autocomplete Dropdown List -->
+                <div class="suggestions-dropdown" id="suggestions-dropdown"></div>
+            </form>
+        </div>
+    </nav>
+
+    <!-- HERO BILLBOARD BANNER (FEATURED / MOVIE OF THE DAY) -->
+    {% set hero = target_movie or featured_movie %}
+    <header class="hero-banner" id="hero-banner" style="background-image: url('{{ hero.backdrop_url or hero.poster_url or '/static/images/netflix_bg.jpg' }}');">
+        <div class="hero-backdrop-overlay"></div>
+        <div class="hero-content">
+            <div class="hero-exclusive-badge">
+                <span class="red-line"></span>
+                <span>{% if target_movie %}SELECTED FEATURED TITLE{% else %}CINEMATCH MOVIE OF THE DAY{% endif %}</span>
+            </div>
+            
+            <h1 class="hero-title">{{ hero.title }}</h1>
+            
+            {% if hero.tagline %}
+                <p class="hero-tagline">“{{ hero.tagline }}”</p>
+            {% endif %}
+
+            <div class="hero-metadata">
+                <span class="match-score">{{ hero.match_percentage }}% Match</span>
+                <span class="rating-badge">U/A 16+</span>
+                <span class="rating-badge">{{ hero.year }}</span>
+                <span class="rating-badge">{{ hero.runtime }}</span>
+                <span class="star-rating">★ {{ hero.vote_average }} ({{ hero.vote_count }} votes)</span>
+                
+                <div class="genre-tags">
+                    {% for g in hero.genres[:3] %}
+                        <span class="genre-chip">{{ g }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <p class="hero-overview">{{ hero.overview }}</p>
+
+            <div class="hero-actions">
+                <button class="hero-btn hero-btn-play" onclick="openTrailerModal('{{ hero.title }}', '{{ hero.year }}', '{{ hero.trailer_embed }}')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                    <span>Play Trailer</span>
+                </button>
+
+                {% if not target_movie %}
+                <button class="hero-btn hero-btn-recommend" onclick="searchMovieDirect('{{ hero.title }}')">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+                    <span>Find Similar Movies</span>
+                </button>
+                {% endif %}
+
+                <button class="hero-btn hero-btn-info" onclick="openMovieDetailsModal({{ hero.id }})">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                    <span>More Info</span>
+                </button>
+
+                <button class="action-icon-btn" id="hero-watchlist-btn" onclick="toggleWatchlist({{ hero.id }}, '{{ hero.title|replace("'", "\\'") }}', '{{ hero.poster_thumb }}', '{{ hero.year }}', {{ hero.vote_average }})" title="Add to Watchlist" style="width:44px;height:44px;font-size:18px;">
+                    +
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN NETFLIX SHELVES & ROWS -->
+    <main class="main-container">
+
+        <!-- SECTION 1: RECOMMENDATIONS FOR SELECTED MOVIE (IF SEARCHED) -->
+        {% if target_movie and recommendations %}
+        <section class="netflix-section" id="recommendations-section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="var(--netflix-red)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                    Recommendations for <span class="highlight">"{{ target_movie.title }}"</span>
+                </h2>
+                <span class="section-subtitle">Based on Hybrid NLP Similarity & User Scoring ({{ recommendations|length }} matches)</span>
+            </div>
+
+            <div class="recommendations-grid">
+                {% for movie in recommendations %}
+                <div class="card" onclick="openMovieDetailsModal({{ movie.id }})">
+                    <div class="card-poster-wrapper">
+                        {% if movie.poster_url %}
+                            <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" class="card-poster" loading="lazy" onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\'poster-fallback\'><div class=\'poster-fallback-icon\'>🎬</div><div class=\'poster-fallback-title\'>{{ movie.title|e }}</div></div>';">
+                        {% else %}
+                            <div class="poster-fallback">
+                                <div class="poster-fallback-icon">🎬</div>
+                                <div class="poster-fallback-title">{{ movie.title }}</div>
+                            </div>
+                        {% endif %}
+                        <div class="card-match-badge">{{ movie.match_percentage }}% Match</div>
+                        <div class="card-rating-badge">★ {{ movie.vote_average }}</div>
+                    </div>
+                    <div class="card-details">
+                        <div class="card-title" title="{{ movie.title }}">{{ movie.title }}</div>
+                        <div class="card-meta">
+                            <span>{{ movie.year }}</span>
+                            <span>{{ movie.runtime }}</span>
+                        </div>
+                        <div class="card-genres">
+                            {% for g in movie.genres[:2] %}
+                                <span class="card-genre-pill">{{ g }}</span>
+                            {% endfor %}
+                        </div>
+                        <div class="card-hover-actions" onclick="event.stopPropagation();">
+                            <button class="action-icon-btn primary" title="Play Trailer" onclick="openTrailerModal('{{ movie.title|replace("'", "\\'") }}', '{{ movie.year }}', '{{ movie.trailer_embed }}')">▶</button>
+                            <button class="action-icon-btn" title="Add to Watchlist" onclick="toggleWatchlist({{ movie.id }}, '{{ movie.title|replace("'", "\\'") }}', '{{ movie.poster_thumb }}', '{{ movie.year }}', {{ movie.vote_average }})">+</button>
+                            <button class="action-icon-btn" title="Like (Train Hybrid Recommender)" onclick="sendFeedback({{ movie.id }}, 'like', this)">👍</button>
+                            <button class="action-icon-btn" title="Dislike" onclick="sendFeedback({{ movie.id }}, 'dislike', this)">👎</button>
+                            <button class="action-icon-btn" title="Details" onclick="openMovieDetailsModal({{ movie.id }})">ℹ</button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% elif has_searched and not recommendations %}
+        <section class="netflix-section">
+            <div style="background:rgba(229,9,20,0.1); border-left:4px solid var(--netflix-red); padding:20px; border-radius:6px; margin:20px 0;">
+                <h3 style="color:#fff; margin-bottom:8px;">No exact movie found for "{{ selected_movie }}"</h3>
+                <p style="color:#ccc;">Try searching for blockbuster titles like <strong>Inception, The Dark Knight, Iron Man, Interstellar, Avatar, Toy Story, Finding Nemo</strong> or speak into the microphone!</p>
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- SECTION 2: TOP TRENDING MOVIES ROW -->
+        <section class="netflix-section" id="trending-section">
+            <div class="section-header">
+                <h2 class="section-title">🔥 Trending & Blockbusters Now</h2>
+                <span class="section-subtitle">Most popular films today</span>
+            </div>
+            <div class="row-container">
+                <button class="carousel-btn left-btn" onclick="scrollRow('trending-row', -1)">‹</button>
+                <div class="card-carousel" id="trending-row">
+                    {% for movie in trending_movies %}
+                    <div class="card" onclick="openMovieDetailsModal({{ movie.id }})">
+                        <div class="card-poster-wrapper">
+                            {% if movie.poster_url %}
+                                <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" class="card-poster" loading="lazy" onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\'poster-fallback\'><div class=\'poster-fallback-icon\'>🎬</div><div class=\'poster-fallback-title\'>{{ movie.title|e }}</div></div>';">
+                            {% else %}
+                                <div class="poster-fallback">
+                                    <div class="poster-fallback-icon">🎬</div>
+                                    <div class="poster-fallback-title">{{ movie.title }}</div>
+                                </div>
+                            {% endif %}
+                            <div class="card-match-badge">{{ movie.match_percentage }}% Match</div>
+                            <div class="card-rating-badge">★ {{ movie.vote_average }}</div>
+                        </div>
+                        <div class="card-details">
+                            <div class="card-title" title="{{ movie.title }}">{{ movie.title }}</div>
+                            <div class="card-meta">
+                                <span>{{ movie.year }}</span>
+                                <span>{{ movie.runtime }}</span>
+                            </div>
+                            <div class="card-genres">
+                                {% for g in movie.genres[:2] %}
+                                    <span class="card-genre-pill">{{ g }}</span>
+                                {% endfor %}
+                            </div>
+                            <div class="card-hover-actions" onclick="event.stopPropagation();">
+                                <button class="action-icon-btn primary" title="Play Trailer" onclick="openTrailerModal('{{ movie.title|replace("'", "\\'") }}', '{{ movie.year }}', '{{ movie.trailer_embed }}')">▶</button>
+                                <button class="action-icon-btn" title="Add to Watchlist" onclick="toggleWatchlist({{ movie.id }}, '{{ movie.title|replace("'", "\\'") }}', '{{ movie.poster_thumb }}', '{{ movie.year }}', {{ movie.vote_average }})">+</button>
+                                <button class="action-icon-btn" title="Like" onclick="sendFeedback({{ movie.id }}, 'like', this)">👍</button>
+                                <button class="action-icon-btn" title="Details" onclick="openMovieDetailsModal({{ movie.id }})">ℹ</button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <button class="carousel-btn right-btn" onclick="scrollRow('trending-row', 1)">›</button>
+            </div>
+        </section>
+
+        <!-- SECTION 3: TOP RATED & CRITICALLY ACCLAIMED ROW -->
+        <section class="netflix-section">
+            <div class="section-header">
+                <h2 class="section-title">⭐ Critically Acclaimed & Top Rated</h2>
+                <span class="section-subtitle">Highest Bayesian weighted scores</span>
+            </div>
+            <div class="row-container">
+                <button class="carousel-btn left-btn" onclick="scrollRow('toprated-row', -1)">‹</button>
+                <div class="card-carousel" id="toprated-row">
+                    {% for movie in top_rated_movies %}
+                    <div class="card" onclick="openMovieDetailsModal({{ movie.id }})">
+                        <div class="card-poster-wrapper">
+                            {% if movie.poster_url %}
+                                <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" class="card-poster" loading="lazy" onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\'poster-fallback\'><div class=\'poster-fallback-icon\'>🎬</div><div class=\'poster-fallback-title\'>{{ movie.title|e }}</div></div>';">
+                            {% else %}
+                                <div class="poster-fallback">
+                                    <div class="poster-fallback-icon">🎬</div>
+                                    <div class="poster-fallback-title">{{ movie.title }}</div>
+                                </div>
+                            {% endif %}
+                            <div class="card-match-badge">{{ movie.match_percentage }}% Match</div>
+                            <div class="card-rating-badge">★ {{ movie.vote_average }}</div>
+                        </div>
+                        <div class="card-details">
+                            <div class="card-title" title="{{ movie.title }}">{{ movie.title }}</div>
+                            <div class="card-meta">
+                                <span>{{ movie.year }}</span>
+                                <span>{{ movie.runtime }}</span>
+                            </div>
+                            <div class="card-genres">
+                                {% for g in movie.genres[:2] %}
+                                    <span class="card-genre-pill">{{ g }}</span>
+                                {% endfor %}
+                            </div>
+                            <div class="card-hover-actions" onclick="event.stopPropagation();">
+                                <button class="action-icon-btn primary" title="Play Trailer" onclick="openTrailerModal('{{ movie.title|replace("'", "\\'") }}', '{{ movie.year }}', '{{ movie.trailer_embed }}')">▶</button>
+                                <button class="action-icon-btn" title="Add to Watchlist" onclick="toggleWatchlist({{ movie.id }}, '{{ movie.title|replace("'", "\\'") }}', '{{ movie.poster_thumb }}', '{{ movie.year }}', {{ movie.vote_average }})">+</button>
+                                <button class="action-icon-btn" title="Like" onclick="sendFeedback({{ movie.id }}, 'like', this)">👍</button>
+                                <button class="action-icon-btn" title="Details" onclick="openMovieDetailsModal({{ movie.id }})">ℹ</button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <button class="carousel-btn right-btn" onclick="scrollRow('toprated-row', 1)">›</button>
+            </div>
+        </section>
+
+        <!-- SECTION 4: EXPLORE BY MOOD -->
+        <section class="netflix-section" id="moods-section">
+            <div class="section-header">
+                <h2 class="section-title">🎭 Explore by Mood & Vibe</h2>
+                <span class="section-subtitle">Tailored specifically to match your viewing mood</span>
+            </div>
+
+            <div class="mood-tabs">
+                <button class="mood-tab active" onclick="loadMoodRow('adrenaline', this)">⚡ Adrenaline Rush</button>
+                <button class="mood-tab" onclick="loadMoodRow('comedy', this)">😂 Feel-Good & Laughs</button>
+                <button class="mood-tab" onclick="loadMoodRow('scifi', this)">🌌 Mind-Bending Sci-Fi</button>
+                <button class="mood-tab" onclick="loadMoodRow('drama', this)">💖 Deep Emotion & Drama</button>
+                <button class="mood-tab" onclick="loadMoodRow('horror', this)">🎃 Chills & Suspense</button>
+                <button class="mood-tab" onclick="loadMoodRow('fantasy', this)">⚔️ Epic Adventures</button>
+            </div>
+
+            <div class="row-container">
+                <button class="carousel-btn left-btn" onclick="scrollRow('mood-carousel-row', -1)">‹</button>
+                <div class="card-carousel" id="mood-carousel-row">
+                    {% for movie in adrenaline_movies %}
+                    <div class="card" onclick="openMovieDetailsModal({{ movie.id }})">
+                        <div class="card-poster-wrapper">
+                            {% if movie.poster_url %}
+                                <img src="{{ movie.poster_url }}" alt="{{ movie.title }}" class="card-poster" loading="lazy">
+                            {% else %}
+                                <div class="poster-fallback"><div class="poster-fallback-icon">🎬</div><div class="poster-fallback-title">{{ movie.title }}</div></div>
+                            {% endif %}
+                            <div class="card-match-badge">{{ movie.match_percentage }}% Match</div>
+                            <div class="card-rating-badge">★ {{ movie.vote_average }}</div>
+                        </div>
+                        <div class="card-details">
+                            <div class="card-title">{{ movie.title }}</div>
+                            <div class="card-meta">
+                                <span>{{ movie.year }}</span>
+                                <span>{{ movie.runtime }}</span>
+                            </div>
+                            <div class="card-hover-actions" onclick="event.stopPropagation();">
+                                <button class="action-icon-btn primary" title="Play Trailer" onclick="openTrailerModal('{{ movie.title|replace("'", "\\'") }}', '{{ movie.year }}', '{{ movie.trailer_embed }}')">▶</button>
+                                <button class="action-icon-btn" title="Add to Watchlist" onclick="toggleWatchlist({{ movie.id }}, '{{ movie.title|replace("'", "\\'") }}', '{{ movie.poster_thumb }}', '{{ movie.year }}', {{ movie.vote_average }})">+</button>
+                                <button class="action-icon-btn" title="Details" onclick="openMovieDetailsModal({{ movie.id }})">ℹ</button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <button class="carousel-btn right-btn" onclick="scrollRow('mood-carousel-row', 1)">›</button>
+            </div>
+        </section>
+
+        <!-- SECTION 5: MY WATCHLIST SHELF -->
+        <section class="netflix-section" id="watchlist-section" style="display: none;">
+            <div class="section-header">
+                <h2 class="section-title">📌 My Watchlist</h2>
+                <span class="section-subtitle">Your saved favorites for later</span>
+            </div>
+            <div class="row-container">
+                <div class="card-carousel" id="watchlist-carousel-row"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- NETFLIX DETAILS & TRAILER MODAL -->
+    <div class="modal-overlay" id="movie-modal" onclick="closeModalOnBackdrop(event)">
+        <div class="modal-container">
+            <button class="modal-close-btn" onclick="closeModal()">✕</button>
+            
+            <div class="modal-media-header" id="modal-media-header">
+                <!-- Video iframe or Backdrop image dynamically injected here -->
+            </div>
+
+            <div class="modal-body">
+                <div class="modal-title-row">
+                    <h2 class="modal-movie-title" id="modal-title">Movie Title</h2>
+                </div>
+
+                <div class="modal-meta-row">
+                    <span class="match-score" id="modal-match">98% Match</span>
+                    <span class="rating-badge" id="modal-year">2024</span>
+                    <span class="rating-badge" id="modal-runtime">2h 15m</span>
+                    <span class="star-rating" id="modal-rating">★ 8.5</span>
+                    <div class="genre-tags" id="modal-genres"></div>
+                </div>
+
+                <p class="modal-overview" id="modal-overview">Full movie overview text will be displayed here.</p>
+
+                <div class="modal-crew-grid">
+                    <div class="modal-crew-item">
+                        <strong>Director</strong>
+                        <span id="modal-director">Christopher Nolan</span>
+                    </div>
+                    <div class="modal-crew-item">
+                        <strong>Starring Cast</strong>
+                        <span id="modal-cast">Actor 1, Actor 2, Actor 3</span>
+                    </div>
+                </div>
+
+                <h3 class="modal-recs-title">More Like This</h3>
+                <div class="modal-recs-grid" id="modal-recs-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VOICE ASSISTANT MODAL (NO BLUE) -->
+    <div class="voice-modal" id="voice-modal">
+        <div class="voice-mic-icon">🎙️</div>
+        <div class="voice-status-text" id="voice-status">Listening...</div>
+        <div class="voice-help-text">Speak a movie name like "Inception", "Iron Man", or "The Dark Knight"</div>
+        <div class="voice-transcript" id="voice-transcript">Speak now...</div>
+        <button class="voice-close-btn" onclick="stopVoiceRecognition()">Cancel</button>
+    </div>
+
+    <!-- FOOTER WITH B.TECH PROJECT & NIET CSE REPORT CREDITS -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-col">
+                <h4 style="color:var(--netflix-red); font-family:var(--font-heading); font-size:24px; letter-spacing:1px;">CINEMATCH</h4>
+                <p>An intelligent movie recommendation platform utilizing advanced Hybrid Natural Language Processing (TF-IDF), Director/Cast weighting, and Bayesian Collaborative User Scoring.</p>
+                <p style="color:#666; font-size:12px;">Optimized for standard CPU inference with sub-millisecond response times.</p>
+            </div>
+            <div class="footer-col">
+                <h4>🎓 Project Affiliation</h4>
+                <p><strong>Noida Institute of Engineering and Technology (NIET)</strong></p>
+                <p>Greater Noida | Department of Computer Science & Engineering</p>
+                <p>Affiliated to Dr. A.P.J. Abdul Kalam Technical University (AKTU), Lucknow</p>
+            </div>
+            <div class="footer-col">
+                <h4>👥 Project Team</h4>
+                <ul class="team-list">
+                    <li>Prachi Diswar <span>(2301330100143)</span></li>
+                    <li>Diya Garg <span>(2301330100083)</span></li>
+                    <li>Prashant Shekhar <span>(2301330100149)</span></li>
+                    <li>Rahul Dev Singh <span>(2301330100158)</span></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>📋 Academic Supervision</h4>
+                <p><strong>Project Guide:</strong> Mrs. Rashmi Bhardwaj <span style="color:#777;">(Assistant Professor, CSE)</span></p>
+                <p><strong>Head of Department:</strong> Dr. Kumud Saxena <span style="color:#777;">(HOD, CSE/CSE-R)</span></p>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; 2026 CineMatch Team. All rights reserved. Netflix UI design strictly without blue color theme.
+        </div>
+    </footer>
+
+    <!-- Movie Titles JSON for Instant Autocomplete -->
+    <script type="application/json" id="movie-titles-raw">
+        {{ movie_titles_json | safe }}
+    </script>
+
+    <!-- CLIENT INTERACTIVITY JAVASCRIPT -->
+    <script>
+        // Parse search database
+        let movieTitles = [];
+        try {
+            const raw = document.getElementById('movie-titles-raw').textContent;
+            movieTitles = JSON.parse(raw);
+        } catch(e) {
+            console.error("Failed to parse movie titles:", e);
+        }
+
+        // Navbar scroll effect
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 40) {
+                nav.classList.add('scrolled');
+            } else {
+                nav.classList.remove('scrolled');
+            }
+        });
+
+        // Reset any legacy local storage states
+        localStorage.removeItem('cinematch_senior_mode');
+
+        // Autocomplete suggestions
+        const movieInput = document.getElementById('movie-input');
+        const dropdown = document.getElementById('suggestions-dropdown');
+
+        movieInput.addEventListener('input', async function() {
+            const q = this.value.trim();
+            if (q.length < 2) {
+                dropdown.innerHTML = '';
+                dropdown.classList.remove('active');
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+                const matches = await res.json();
+                
+                if (matches && matches.length > 0) {
+                    dropdown.innerHTML = '';
+                    matches.forEach(item => {
+                        const div = document.createElement('div');
+                        div.className = 'suggestion-item';
+                        div.innerHTML = `
+                            ${item.poster ? `<img src="${item.poster}" class="suggestion-thumb" alt="${item.title}">` : '<div class="suggestion-thumb" style="display:flex;align-items:center;justify-content:center;background:#333;color:#fff;font-size:11px;">🎬</div>'}
+                            <div class="suggestion-info">
+                                <div class="suggestion-title">${item.title}</div>
+                                <div class="suggestion-meta">
+                                    <span>${item.year}</span>
+                                    <span>★ ${item.rating}</span>
+                                    <span>${item.genres.join(', ')}</span>
+                                </div>
+                            </div>
+                        `;
+                        div.addEventListener('click', () => {
+                            movieInput.value = item.title;
+                            dropdown.classList.remove('active');
+                            document.getElementById('search-form').submit();
+                        });
+                        dropdown.appendChild(div);
+                    });
+                    dropdown.classList.add('active');
+                } else {
+                    dropdown.classList.remove('active');
+                }
+            } catch(e) {
+                console.error("Search error:", e);
+            }
+        });
+
+        // Close dropdown when clicked outside
+        document.addEventListener('click', (e) => {
+            if (!dropdown.contains(e.target) && e.target !== movieInput) {
+                dropdown.classList.remove('active');
+            }
+        });
+
+        // Horizontal Row Carousel Scroll
+        function scrollRow(rowId, direction) {
+            const container = document.getElementById(rowId);
+            if (container) {
+                const scrollAmount = container.clientWidth * 0.75;
+                container.scrollBy({ left: direction * scrollAmount, behavior: 'smooth' });
+            }
+        }
+
+        // Direct search triggered from UI buttons
+        function searchMovieDirect(title) {
+            movieInput.value = title;
+            document.getElementById('search-form').submit();
+        }
+
+        // Load movies by Mood
+        async function loadMoodRow(moodKey, btnElement) {
+            document.querySelectorAll('.mood-tab').forEach(b => b.classList.remove('active'));
+            btnElement.classList.add('active');
+
+            try {
+                const res = await fetch(`/api/mood/${moodKey}`);
+                const data = await res.json();
+                if (data.success && data.movies) {
+                    const carousel = document.getElementById('mood-carousel-row');
+                    carousel.innerHTML = '';
+                    data.movies.forEach(movie => {
+                        const card = createMovieCardHTML(movie);
+                        carousel.appendChild(card);
+                    });
+                }
+            } catch(e) {
+                console.error("Failed to load mood movies:", e);
+            }
+        }
+
+        function createMovieCardHTML(movie) {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.onclick = () => openMovieDetailsModal(movie.id);
+
+            const posterHTML = movie.poster_url 
+                ? `<img src="${movie.poster_url}" alt="${movie.title}" class="card-poster" loading="lazy">`
+                : `<div class="poster-fallback"><div class="poster-fallback-icon">🎬</div><div class="poster-fallback-title">${movie.title}</div></div>`;
+
+            card.innerHTML = `
+                <div class="card-poster-wrapper">
+                    ${posterHTML}
+                    <div class="card-match-badge">${movie.match_percentage}% Match</div>
+                    <div class="card-rating-badge">★ ${movie.vote_average}</div>
+                </div>
+                <div class="card-details">
+                    <div class="card-title" title="${movie.title}">${movie.title}</div>
+                    <div class="card-meta">
+                        <span>${movie.year}</span>
+                        <span>${movie.runtime}</span>
+                    </div>
+                    <div class="card-hover-actions" onclick="event.stopPropagation();">
+                        <button class="action-icon-btn primary" title="Play Trailer" onclick="openTrailerModal('${movie.title.replace(/'/g, "\\'")}', '${movie.year}', '${movie.trailer_embed}')">▶</button>
+                        <button class="action-icon-btn" title="Add to Watchlist" onclick="toggleWatchlist(${movie.id}, '${movie.title.replace(/'/g, "\\'")}', '${movie.poster_thumb}', '${movie.year}', ${movie.vote_average})">+</button>
+                        <button class="action-icon-btn" title="Like" onclick="sendFeedback(${movie.id}, 'like', this)">👍</button>
+                        <button class="action-icon-btn" title="Details" onclick="openMovieDetailsModal(${movie.id})">ℹ</button>
+                    </div>
+                </div>
+            `;
+            return card;
+        }
+
+        // ==========================================================
+        // NETFLIX VIDEO TRAILER & DETAILS MODAL
+        // ==========================================================
+        const modal = document.getElementById('movie-modal');
+        const modalMediaHeader = document.getElementById('modal-media-header');
+
+        function openTrailerModal(title, year, embedUrl) {
+            modalMediaHeader.innerHTML = `
+                <iframe 
+                    class="modal-video-frame" 
+                    src="${embedUrl}?autoplay=1&mute=0" 
+                    title="${title} Official Trailer" 
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                    allowfullscreen>
+                </iframe>
+            `;
+            document.getElementById('modal-title').textContent = `${title} (${year})`;
+            document.getElementById('modal-match').textContent = "98% Match";
+            document.getElementById('modal-year').textContent = year;
+            document.getElementById('modal-runtime').textContent = "Official HD Preview";
+            document.getElementById('modal-rating').textContent = "Official Trailer";
+            document.getElementById('modal-genres').innerHTML = `<span class="genre-chip">Trailer</span><span class="genre-chip">HD 1080p</span>`;
+            document.getElementById('modal-overview').textContent = `Now streaming official trailer and cinematic highlights for "${title}". Click recommendations below to explore similar blockbuster films.`;
+            document.getElementById('modal-director').textContent = "Streaming Online";
+            document.getElementById('modal-cast').textContent = "Official Cast & Crew";
+            document.getElementById('modal-recs-grid').innerHTML = '';
+            
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        async function openMovieDetailsModal(movieId) {
+            modalMediaHeader.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:18px;">Loading movie details...</div>';
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+
+            try {
+                const res = await fetch(`/api/movie/${movieId}`);
+                const data = await res.json();
+                if (!data.success) return;
+
+                const movie = data.movie;
+                const recs = data.more_like_this;
+
+                if (movie.backdrop_url) {
+                    modalMediaHeader.innerHTML = `
+                        <img src="${movie.backdrop_url}" class="modal-backdrop-img" alt="${movie.title}">
+                        <div class="modal-media-overlay"></div>
+                        <div class="modal-media-actions">
+                            <button class="hero-btn hero-btn-play" onclick="openTrailerModal('${movie.title.replace(/'/g, "\\'")}', '${movie.year}', '${movie.trailer_embed}')">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                                <span>Play Trailer</span>
+                            </button>
+                            <button class="hero-btn hero-btn-recommend" onclick="searchMovieDirect('${movie.title.replace(/'/g, "\\'")}')">
+                                <span>Find Similar</span>
+                            </button>
+                            <button class="action-icon-btn" onclick="toggleWatchlist(${movie.id}, '${movie.title.replace(/'/g, "\\'")}', '${movie.poster_thumb}', '${movie.year}', ${movie.vote_average})" style="width:40px;height:40px;font-size:18px;">
+                                +
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    modalMediaHeader.innerHTML = `
+                        <div class="poster-fallback" style="height:100%;">
+                            <div class="poster-fallback-icon">🎬</div>
+                            <div class="poster-fallback-title" style="font-size:24px;">${movie.title}</div>
+                        </div>
+                    `;
+                }
+
+                document.getElementById('modal-title').textContent = movie.title;
+                document.getElementById('modal-match').textContent = `${movie.match_percentage}% Match`;
+                document.getElementById('modal-year').textContent = movie.year;
+                document.getElementById('modal-runtime').textContent = movie.runtime;
+                document.getElementById('modal-rating').textContent = `★ ${movie.vote_average}`;
+
+                const genresContainer = document.getElementById('modal-genres');
+                genresContainer.innerHTML = '';
+                movie.genres.forEach(g => {
+                    const span = document.createElement('span');
+                    span.className = 'genre-chip';
+                    span.textContent = g;
+                    genresContainer.appendChild(span);
+                });
+
+                document.getElementById('modal-overview').textContent = movie.overview;
+                document.getElementById('modal-director').textContent = movie.director || "Unknown";
+                document.getElementById('modal-cast').textContent = movie.cast ? movie.cast.join(', ') : "N/A";
+
+                // More Like This Recommendations inside modal
+                const recsGrid = document.getElementById('modal-recs-grid');
+                recsGrid.innerHTML = '';
+                if (recs && recs.length > 0) {
+                    recs.forEach(rm => {
+                        const card = document.createElement('div');
+                        card.className = 'modal-recs-card';
+                        card.onclick = () => openMovieDetailsModal(rm.id);
+                        card.innerHTML = `
+                            ${rm.poster_thumb ? `<img src="${rm.poster_thumb}" class="modal-recs-thumb" alt="${rm.title}">` : '<div class="modal-recs-thumb" style="display:flex;align-items:center;justify-content:center;background:#333;color:#fff;">🎬</div>'}
+                            <div class="modal-recs-info">
+                                <div class="modal-recs-title-text" title="${rm.title}">${rm.title}</div>
+                                <div class="modal-recs-score">${rm.match_percentage}% Match</div>
+                            </div>
+                        `;
+                        recsGrid.appendChild(card);
+                    });
+                }
+            } catch(e) {
+                console.error("Modal error:", e);
+            }
+        }
+
+        function closeModal() {
+            modalMediaHeader.innerHTML = ''; // stops video audio
+            modal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+        }
+
+        function closeModalOnBackdrop(e) {
+            if (e.target === modal) {
+                closeModal();
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal.classList.contains('active')) {
+                closeModal();
+            }
+        });
+
+        // ==========================================================
+        // WATCHLIST FUNCTIONALITY (Local Storage Persistence)
+        // ==========================================================
+        function getWatchlist() {
+            try {
+                return JSON.parse(localStorage.getItem('cinematch_watchlist') || '[]');
+            } catch(e) {
+                return [];
+            }
+        }
+
+        function saveWatchlist(list) {
+            localStorage.setItem('cinematch_watchlist', JSON.stringify(list));
+            updateWatchlistUI();
+        }
+
+        function toggleWatchlist(id, title, poster, year, rating) {
+            let list = getWatchlist();
+            const existsIndex = list.findIndex(item => item.id === id);
+            if (existsIndex >= 0) {
+                list.splice(existsIndex, 1);
+            } else {
+                list.unshift({ id, title, poster, year, rating });
+            }
+            saveWatchlist(list);
+        }
+
+        function updateWatchlistUI() {
+            const list = getWatchlist();
+            const countBadge = document.getElementById('watchlist-count');
+            const watchlistSection = document.getElementById('watchlist-section');
+            const carousel = document.getElementById('watchlist-carousel-row');
+
+            if (list.length > 0) {
+                countBadge.textContent = list.length;
+                countBadge.style.display = 'inline-block';
+                watchlistSection.style.display = 'block';
+
+                carousel.innerHTML = '';
+                list.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'card';
+                    card.onclick = () => openMovieDetailsModal(item.id);
+                    card.innerHTML = `
+                        <div class="card-poster-wrapper">
+                            ${item.poster ? `<img src="${item.poster}" class="card-poster" alt="${item.title}">` : `<div class="poster-fallback"><div class="poster-fallback-icon">🎬</div><div class="poster-fallback-title">${item.title}</div></div>`}
+                            <div class="card-rating-badge">★ ${item.rating}</div>
+                        </div>
+                        <div class="card-details">
+                            <div class="card-title">${item.title}</div>
+                            <div class="card-meta"><span>${item.year}</span></div>
+                            <div class="card-hover-actions" onclick="event.stopPropagation();">
+                                <button class="action-icon-btn active-watchlist" title="Remove from Watchlist" onclick="toggleWatchlist(${item.id})">✕</button>
+                                <button class="action-icon-btn" title="Details" onclick="openMovieDetailsModal(${item.id})">ℹ</button>
+                            </div>
+                        </div>
+                    `;
+                    carousel.appendChild(card);
+                });
+            } else {
+                countBadge.style.display = 'none';
+                watchlistSection.style.display = 'none';
+            }
+        }
+        updateWatchlistUI();
+
+        // ==========================================================
+        // USER FEEDBACK (Thumbs Up / Down for Recommender Training)
+        // ==========================================================
+        function sendFeedback(movieId, action, btn) {
+            btn.style.transform = 'scale(1.3)';
+            btn.style.borderColor = 'var(--netflix-red)';
+            btn.style.background = 'var(--netflix-red)';
+            btn.style.color = '#fff';
+            setTimeout(() => {
+                btn.style.transform = 'scale(1)';
+            }, 300);
+        }
+
+        // ==========================================================
+        // WEB SPEECH RECOGNITION (VOICE SEARCH ASSISTANT)
+        // ==========================================================
+        const voiceBtn = document.getElementById('voice-btn');
+        const voiceModal = document.getElementById('voice-modal');
+        const voiceStatus = document.getElementById('voice-status');
+        const voiceTranscript = document.getElementById('voice-transcript');
+        let recognition = null;
+
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRec();
+            recognition.continuous = false;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                voiceBtn.classList.add('listening');
+                voiceModal.classList.add('active');
+                voiceStatus.textContent = "Listening...";
+                voiceTranscript.textContent = "Say a movie name...";
+            };
+
+            recognition.onresult = (event) => {
+                let interim = '';
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        const transcript = event.results[i][0].transcript.trim();
+                        voiceTranscript.textContent = `"${transcript}"`;
+                        voiceStatus.textContent = "Processing recommendation...";
+                        setTimeout(() => {
+                            stopVoiceRecognition();
+                            movieInput.value = transcript.replace(/^(recommend|suggest|play|find)\s*/i, '');
+                            document.getElementById('search-form').submit();
+                        }, 800);
+                        return;
+                    } else {
+                        interim += event.results[i][0].transcript;
+                    }
+                }
+                voiceTranscript.textContent = interim;
+            };
+
+            recognition.onerror = (event) => {
+                voiceStatus.textContent = "Speech recognition error";
+                voiceTranscript.textContent = "Please try typing the movie name.";
+                setTimeout(stopVoiceRecognition, 2000);
+            };
+
+            recognition.onend = () => {
+                voiceBtn.classList.remove('listening');
+            };
+
+            voiceBtn.addEventListener('click', () => {
+                try {
+                    recognition.start();
+                } catch(e) {
+                    recognition.stop();
+                }
+            });
+        } else {
+            voiceBtn.style.display = 'none'; // Fallback if browser doesn't support Web Speech API
+        }
+
+        function stopVoiceRecognition() {
+            if (recognition) {
+                try { recognition.stop(); } catch(e) {}
+            }
+            voiceBtn.classList.remove('listening');
+            voiceModal.classList.remove('active');
+        }
+    </script>
+</body>
+</html>

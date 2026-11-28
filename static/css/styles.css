@@ -1,0 +1,1285 @@
+/* ====================================================================
+   CINEMATCH - NETFLIX STYLED MOVIE RECOMMENDATION SYSTEM
+   Built strictly according to project specifications:
+   - Authentic Netflix aesthetic (Dark theme, Netflix Red #E50914)
+   - Background collage featuring the uploaded poster wall
+   - ZERO BLUE COLORS used anywhere in the design
+   - Fully responsive and sleek modern navigation
+   ==================================================================== */
+
+:root {
+    --netflix-red: #E50914;
+    --netflix-red-hover: #B81D24;
+    --netflix-red-dark: #831010;
+    --netflix-red-glow: rgba(229, 9, 20, 0.5);
+    
+    --bg-black: #0c0c0c;
+    --bg-dark: #141414;
+    --bg-card: #181818;
+    --bg-card-hover: #262626;
+    --bg-modal: #181818;
+    
+    --text-white: #FFFFFF;
+    --text-gray: #CCCCCC;
+    --text-muted: #8c8c8c;
+    
+    --match-green: #46D369;
+    --star-gold: #FFC107;
+    
+    --border-dark: #333333;
+    --border-glow: rgba(229, 9, 20, 0.6);
+    
+    --font-heading: 'Bebas Neue', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    
+    --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* Reset and Global Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: var(--font-body);
+    background-color: var(--bg-black);
+    color: var(--text-white);
+    line-height: 1.5;
+    overflow-x: hidden;
+    position: relative;
+    min-height: 100vh;
+}
+
+/* Background Poster Collage - uploaded image + fallback */
+body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: 
+        radial-gradient(circle at 50% 10%, rgba(20, 20, 20, 0.85) 0%, rgba(14, 14, 14, 0.95) 70%, rgba(10, 10, 10, 0.99) 100%),
+        url('/static/images/netflix_bg.jpg'),
+        url('/static/images/user_uploaded_bg.jpg'),
+        url('https://user-images.githubusercontent.com/33485020/108069438-5ee79d80-7089-11eb-8264-08fdda7e0d11.jpg');
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    z-index: -2;
+    opacity: 0.92;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: #111;
+}
+::-webkit-scrollbar-thumb {
+    background: #333;
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--netflix-red);
+}
+
+/* Header & Navigation Bar */
+.navbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4%;
+    z-index: 1000;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.4) 60%, transparent 100%);
+    transition: var(--transition);
+}
+
+.navbar.scrolled {
+    background-color: rgba(18, 18, 18, 0.98);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+}
+
+.nav-left {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+}
+
+.brand-logo {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    gap: 8px;
+}
+
+.brand-title {
+    font-family: var(--font-heading);
+    font-size: 38px;
+    font-weight: 900;
+    letter-spacing: 2.5px;
+    color: var(--netflix-red);
+    text-shadow: 0 2px 10px rgba(229, 9, 20, 0.5);
+    text-transform: uppercase;
+    line-height: 1;
+}
+
+.brand-badge {
+    background: var(--netflix-red);
+    color: var(--text-white);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    text-transform: uppercase;
+    transform: translateY(-8px);
+}
+
+.nav-menu {
+    display: flex;
+    align-items: center;
+    list-style: none;
+    gap: 20px;
+}
+
+.nav-item {
+    position: relative;
+}
+
+.nav-link {
+    color: #e5e5e5;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: var(--transition);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.nav-link:hover, .nav-link.active {
+    color: var(--text-white);
+    font-weight: 700;
+}
+
+.nav-link.active::after {
+    content: '';
+    position: absolute;
+    bottom: -6px;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: var(--netflix-red);
+}
+
+.nav-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+/* Search Bar in Navbar */
+.search-form {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.search-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.75);
+    border: 1px solid #444;
+    border-radius: 4px;
+    padding: 2px 8px;
+    transition: var(--transition);
+}
+
+.search-input-wrapper:focus-within {
+    border-color: var(--netflix-red);
+    box-shadow: 0 0 10px var(--netflix-red-glow);
+    background: rgba(10, 10, 10, 0.95);
+}
+
+.search-icon {
+    color: var(--text-gray);
+    font-size: 16px;
+    margin-right: 8px;
+}
+
+.search-input {
+    background: transparent;
+    border: none;
+    color: var(--text-white);
+    font-size: 14px;
+    padding: 8px 0;
+    width: 250px;
+    outline: none;
+    font-family: inherit;
+}
+
+.search-input::placeholder {
+    color: #888;
+}
+
+/* Voice Search Button (Red / Dark theme, NO BLUE) */
+.voice-search-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-gray);
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+}
+
+.voice-search-btn:hover {
+    color: var(--netflix-red);
+    transform: scale(1.15);
+}
+
+.voice-search-btn.listening {
+    color: #fff;
+    background: var(--netflix-red);
+    animation: voicePulse 1.2s infinite;
+}
+
+@keyframes voicePulse {
+    0% { box-shadow: 0 0 0 0 rgba(229, 9, 20, 0.7); }
+    70% { box-shadow: 0 0 0 10px rgba(229, 9, 20, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(229, 9, 20, 0); }
+}
+
+/* Netflix Red Recommend Button - NO BLUE */
+.recommend-btn {
+    background: var(--netflix-red);
+    color: var(--text-white);
+    border: none;
+    padding: 9px 18px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-left: 8px;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.recommend-btn:hover {
+    background: var(--netflix-red-hover);
+    box-shadow: 0 4px 15px var(--netflix-red-glow);
+    transform: translateY(-1px);
+}
+
+.recommend-btn:active {
+    background: var(--netflix-red-dark);
+    transform: translateY(1px);
+}
+
+/* Autocomplete Suggestions Dropdown */
+.suggestions-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    width: 380px;
+    background: #181818;
+    border: 1px solid #333;
+    border-radius: 6px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.9);
+    max-height: 380px;
+    overflow-y: auto;
+    z-index: 1100;
+    display: none;
+}
+
+.suggestions-dropdown.active {
+    display: block;
+}
+
+.suggestion-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid #252525;
+    transition: var(--transition);
+}
+
+.suggestion-item:last-child {
+    border-bottom: none;
+}
+
+.suggestion-item:hover {
+    background: #2a2a2a;
+    border-left: 3px solid var(--netflix-red);
+    padding-left: 17px;
+}
+
+.suggestion-thumb {
+    width: 36px;
+    height: 52px;
+    object-fit: cover;
+    border-radius: 3px;
+    background: #222;
+    flex-shrink: 0;
+}
+
+.suggestion-info {
+    flex: 1;
+    overflow: hidden;
+}
+
+.suggestion-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-white);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.suggestion-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+/* ====================================================================
+   HERO BILLBOARD BANNER (NETFLIX ORIGINAL / FEATURED / MOVIE OF THE DAY)
+   ==================================================================== */
+.hero-banner {
+    position: relative;
+    min-height: 75vh;
+    display: flex;
+    align-items: center;
+    padding: 120px 4% 80px 4%;
+    background-size: cover;
+    background-position: center 20%;
+    overflow: hidden;
+}
+
+.hero-backdrop-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(77deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.7) 45%, rgba(0,0,0,0.1) 85%),
+                linear-gradient(180deg, transparent 60%, rgba(12,12,12,0.95) 95%, var(--bg-black) 100%);
+    z-index: 1;
+}
+
+.hero-content {
+    position: relative;
+    z-index: 2;
+    max-width: 680px;
+}
+
+.hero-exclusive-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: var(--netflix-red);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+}
+
+.hero-exclusive-badge .red-line {
+    width: 24px;
+    height: 2px;
+    background: var(--netflix-red);
+}
+
+.hero-title {
+    font-size: 52px;
+    font-weight: 900;
+    line-height: 1.08;
+    margin-bottom: 14px;
+    text-shadow: 0 4px 15px rgba(0, 0, 0, 0.8);
+    letter-spacing: -0.5px;
+}
+
+.hero-tagline {
+    font-size: 18px;
+    font-style: italic;
+    color: #e5e5e5;
+    margin-bottom: 16px;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+.hero-metadata {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 18px;
+}
+
+.match-score {
+    color: var(--match-green);
+    font-weight: 800;
+    font-size: 15px;
+}
+
+.rating-badge {
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 2px 8px;
+    border-radius: 3px;
+    color: var(--text-white);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.star-rating {
+    color: var(--star-gold);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.genre-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.genre-chip {
+    background: rgba(229, 9, 20, 0.15);
+    border: 1px solid rgba(229, 9, 20, 0.4);
+    color: #fff;
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 12px;
+}
+
+.hero-overview {
+    font-size: 16px;
+    color: #e5e5e5;
+    line-height: 1.6;
+    margin-bottom: 24px;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.hero-btn {
+    padding: 12px 26px;
+    border-radius: 4px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    transition: var(--transition);
+    border: none;
+}
+
+.hero-btn-play {
+    background: #FFFFFF;
+    color: #000000;
+}
+
+.hero-btn-play:hover {
+    background: rgba(255, 255, 255, 0.85);
+    transform: scale(1.04);
+}
+
+.hero-btn-recommend {
+    background: var(--netflix-red);
+    color: #FFFFFF;
+}
+
+.hero-btn-recommend:hover {
+    background: var(--netflix-red-hover);
+    box-shadow: 0 0 20px var(--netflix-red-glow);
+    transform: scale(1.04);
+}
+
+.hero-btn-info {
+    background: rgba(109, 109, 110, 0.7);
+    color: #FFFFFF;
+}
+
+.hero-btn-info:hover {
+    background: rgba(109, 109, 110, 0.4);
+    transform: scale(1.04);
+}
+
+/* ====================================================================
+   MAIN CONTENT & NETFLIX ROWS
+   ==================================================================== */
+.main-container {
+    position: relative;
+    z-index: 10;
+    padding: 0 4% 80px 4%;
+    margin-top: -40px;
+}
+
+.netflix-section {
+    margin-bottom: 48px;
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.section-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: #e5e5e5;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.section-title span.highlight {
+    color: var(--netflix-red);
+}
+
+.section-subtitle {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* Filter Mood Pills */
+.mood-tabs {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+}
+
+.mood-tab {
+    background: #222;
+    border: 1px solid #383838;
+    color: #ccc;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: var(--transition);
+}
+
+.mood-tab:hover {
+    background: #333;
+    color: #fff;
+    border-color: #555;
+}
+
+.mood-tab.active {
+    background: var(--netflix-red);
+    border-color: var(--netflix-red);
+    color: #fff;
+    box-shadow: 0 2px 10px var(--netflix-red-glow);
+}
+
+/* Horizontal Card Row Container with Smooth Scrolling */
+.row-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.card-carousel {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    padding: 16px 4px 20px 4px;
+    scrollbar-width: none; /* Firefox */
+}
+
+.card-carousel::-webkit-scrollbar {
+    display: none; /* Chrome/Safari */
+}
+
+.carousel-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 120px;
+    background: rgba(10, 10, 10, 0.7);
+    color: #fff;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    z-index: 20;
+    opacity: 0;
+    transition: var(--transition);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+}
+
+.row-container:hover .carousel-btn {
+    opacity: 1;
+}
+
+.carousel-btn:hover {
+    background: rgba(229, 9, 20, 0.85);
+    color: #fff;
+}
+
+.carousel-btn.left-btn {
+    left: -20px;
+}
+
+.carousel-btn.right-btn {
+    right: -20px;
+}
+
+/* ====================================================================
+   NETFLIX MOVIE CARD
+   ==================================================================== */
+.card {
+    flex: 0 0 auto;
+    width: 200px;
+    background: var(--bg-card);
+    border-radius: 6px;
+    overflow: hidden;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.3s ease;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
+}
+
+.card:hover {
+    transform: scale(1.08) translateY(-6px);
+    z-index: 50;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.9), 0 0 15px rgba(229, 9, 20, 0.3);
+}
+
+.card-poster-wrapper {
+    position: relative;
+    width: 100%;
+    height: 290px;
+    background: #202020;
+    overflow: hidden;
+}
+
+.card-poster {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.4s ease;
+}
+
+.card:hover .card-poster {
+    transform: scale(1.03);
+}
+
+/* Fallback poster when image is offline/missing */
+.poster-fallback {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #232526 0%, #414345 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    text-align: center;
+    border-top: 4px solid var(--netflix-red);
+}
+
+.poster-fallback-icon {
+    font-size: 38px;
+    color: var(--netflix-red);
+    margin-bottom: 12px;
+}
+
+.poster-fallback-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.3;
+}
+
+/* Card Badges */
+.card-match-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: rgba(0, 0, 0, 0.85);
+    border-left: 3px solid var(--match-green);
+    padding: 3px 8px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--match-green);
+    letter-spacing: 0.5px;
+}
+
+.card-rating-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(0, 0, 0, 0.85);
+    padding: 3px 6px;
+    border-radius: 3px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--star-gold);
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+/* Card Body / Details */
+.card-details {
+    padding: 12px 10px;
+    background: var(--bg-card);
+}
+
+.card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-white);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 6px;
+}
+
+.card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+}
+
+.card-genres {
+    display: flex;
+    gap: 4px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+
+.card-genre-pill {
+    font-size: 10px;
+    background: #2a2a2a;
+    color: #bbb;
+    padding: 2px 6px;
+    border-radius: 8px;
+    white-space: nowrap;
+}
+
+/* Card Action Hover Bar */
+.card-hover-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 6px;
+    border-top: 1px solid #292929;
+}
+
+.action-icon-btn {
+    background: transparent;
+    border: 1px solid #555;
+    color: #fff;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.action-icon-btn:hover {
+    border-color: #fff;
+    background: #333;
+    transform: scale(1.15);
+}
+
+.action-icon-btn.primary {
+    background: #fff;
+    color: #000;
+    border: none;
+}
+
+.action-icon-btn.primary:hover {
+    background: var(--netflix-red);
+    color: #fff;
+}
+
+.action-icon-btn.active-watchlist {
+    background: var(--netflix-red);
+    border-color: var(--netflix-red);
+    color: #fff;
+}
+
+/* Grid View for Recommendations */
+.recommendations-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 20px;
+    padding: 10px 0;
+}
+
+.recommendations-grid .card {
+    width: 100%;
+}
+
+.recommendations-grid .card-poster-wrapper {
+    height: 275px;
+}
+
+/* ====================================================================
+   NETFLIX DETAILS & TRAILER MODAL
+   ==================================================================== */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(8px);
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-y: auto;
+}
+
+.modal-overlay.active {
+    display: flex;
+}
+
+.modal-container {
+    background: var(--bg-modal);
+    border-radius: 8px;
+    max-width: 900px;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9);
+    animation: modalSlide 0.3s ease-out;
+}
+
+@keyframes modalSlide {
+    from { transform: translateY(40px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.modal-close-btn {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: rgba(20, 20, 20, 0.8);
+    border: 1px solid #444;
+    color: #fff;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 100;
+    transition: var(--transition);
+}
+
+.modal-close-btn:hover {
+    background: var(--netflix-red);
+    border-color: var(--netflix-red);
+}
+
+.modal-media-header {
+    position: relative;
+    width: 100%;
+    height: 380px;
+    background: #000;
+    overflow: hidden;
+}
+
+.modal-video-frame {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+.modal-backdrop-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.modal-media-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 120px;
+    background: linear-gradient(180deg, transparent 0%, var(--bg-modal) 100%);
+}
+
+.modal-media-actions {
+    position: absolute;
+    bottom: 24px;
+    left: 36px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.modal-body {
+    padding: 24px 36px 36px 36px;
+}
+
+.modal-title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 12px;
+}
+
+.modal-movie-title {
+    font-size: 32px;
+    font-weight: 900;
+}
+
+.modal-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    font-size: 15px;
+    margin-bottom: 20px;
+}
+
+.modal-overview {
+    font-size: 16px;
+    line-height: 1.7;
+    color: #e5e5e5;
+    margin-bottom: 24px;
+}
+
+.modal-crew-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    background: #202020;
+    padding: 16px 20px;
+    border-radius: 6px;
+    margin-bottom: 30px;
+}
+
+.modal-crew-item {
+    font-size: 14px;
+}
+
+.modal-crew-item strong {
+    color: #8c8c8c;
+    display: block;
+    margin-bottom: 2px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.modal-crew-item span {
+    color: #fff;
+    font-weight: 600;
+}
+
+.modal-recs-title {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 16px;
+    color: #fff;
+}
+
+.modal-recs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 12px;
+}
+
+.modal-recs-card {
+    background: #252525;
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.modal-recs-card:hover {
+    transform: scale(1.05);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.8);
+}
+
+.modal-recs-thumb {
+    width: 100%;
+    height: 160px;
+    object-fit: cover;
+}
+
+.modal-recs-info {
+    padding: 6px;
+}
+
+.modal-recs-title-text {
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.modal-recs-score {
+    font-size: 11px;
+    color: var(--match-green);
+    font-weight: 700;
+}
+
+/* ====================================================================
+   VOICE ASSISTANT OVERLAY DIALOG
+   ==================================================================== */
+.voice-modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(18, 18, 18, 0.96);
+    border: 2px solid var(--netflix-red);
+    box-shadow: 0 0 40px var(--netflix-red-glow);
+    border-radius: 12px;
+    padding: 36px 48px;
+    z-index: 2500;
+    text-align: center;
+    display: none;
+    max-width: 450px;
+    width: 90%;
+}
+
+.voice-modal.active {
+    display: block;
+    animation: voiceAppear 0.3s ease;
+}
+
+@keyframes voiceAppear {
+    from { transform: translate(-50%, -45%); opacity: 0; }
+    to { transform: translate(-50%, -50%); opacity: 1; }
+}
+
+.voice-mic-icon {
+    width: 70px;
+    height: 70px;
+    background: var(--netflix-red);
+    border-radius: 50%;
+    margin: 0 auto 20px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    color: #fff;
+    animation: voicePulse 1.2s infinite;
+}
+
+.voice-status-text {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+.voice-help-text {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+}
+
+.voice-transcript {
+    background: #252525;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 15px;
+    color: #fff;
+    min-height: 42px;
+    margin-bottom: 20px;
+    font-style: italic;
+}
+
+.voice-close-btn {
+    background: #333;
+    color: #fff;
+    border: none;
+    padding: 8px 20px;
+    border-radius: 4px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.voice-close-btn:hover {
+    background: #444;
+}
+
+/* ====================================================================
+   FOOTER - NIET B.TECH PROJECT & TEAM DETAILS
+   ==================================================================== */
+.footer {
+    border-top: 1px solid #222;
+    background: rgba(10, 10, 10, 0.95);
+    padding: 50px 4% 30px 4%;
+    color: #8c8c8c;
+    font-size: 14px;
+}
+
+.footer-content {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 32px;
+    margin-bottom: 30px;
+}
+
+.footer-col h4 {
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.footer-col p {
+    line-height: 1.6;
+    margin-bottom: 8px;
+}
+
+.team-list {
+    list-style: none;
+}
+
+.team-list li {
+    margin-bottom: 6px;
+    color: #ccc;
+    font-weight: 500;
+}
+
+.team-list li span {
+    color: #777;
+    font-size: 12px;
+}
+
+.footer-bottom {
+    text-align: center;
+    padding-top: 24px;
+    border-top: 1px solid #1c1c1c;
+    font-size: 13px;
+    color: #666;
+}
+
+/* Responsive adjustments */
+@media (max-width: 1150px) {
+    .nav-menu {
+        display: none;
+    }
+}
+
+@media (max-width: 900px) {
+    .navbar {
+        padding: 0 16px;
+    }
+    .search-input {
+        width: 160px;
+    }
+    .hero-title {
+        font-size: 38px;
+    }
+    .card {
+        width: 160px;
+    }
+    .card-poster-wrapper {
+        height: 230px;
+    }
+    .modal-media-header {
+        height: 250px;
+    }
+}
+
+@media (max-width: 600px) {
+    .brand-title {
+        font-size: 26px;
+    }
+    .hero-banner {
+        padding-top: 90px;
+        min-height: 60vh;
+    }
+    .hero-title {
+        font-size: 28px;
+    }
+    .search-input {
+        width: 120px;
+    }
+    .recommend-btn {
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+    .card {
+        width: 140px;
+    }
+    .card-poster-wrapper {
+        height: 200px;
+    }
+}
