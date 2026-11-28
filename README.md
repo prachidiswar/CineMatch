@@ -47,12 +47,3 @@ http://127.0.0.1:5000
 
 ---
 
-## 👥 Project Team & Supervision
-
-- **Prachi Diswar** (Roll No: 2301330100143)
-- **Diya Garg** (Roll No: 2301330100083)
-- **Prashant Shekhar** (Roll No: 2301330100149)
-- **Rahul Dev Singh** (Roll No: 2301330100158)
-
-- **Project Guide:** Mrs. Rashmi Bhardwaj (*Assistant Professor, CSE*)
-- **Head of Department:** Dr. Kumud Saxena (*CSE / CSE-R / M-Tech*)
